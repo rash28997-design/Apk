@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website to APK Builder</title>
+  <style>
+    body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f4f4f9; margin: 0; }
+    .box { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 320px; }
+    input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+    button:disabled { background: #999; }
+    #status { margin-top: 15px; font-size: 14px; text-align: center; color: #333; }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h3 style="text-align:center;">Website to APK</h3>
+  <input type="text" id="appName" placeholder="অ্যাপের নাম (যেমন: MyApp)" required>
+  <input type="url" id="webUrl" placeholder="লিংক (https://example.com)" required>
+  <button id="buildBtn" onclick="generateAPK()">APK তৈরি করুন</button>
+  <div id="status"></div>
+</div>
+
+<script>
+async function generateAPK() {
+  const appName = document.getElementById("appName").value.trim();
+  const websiteUrl = document.getElementById("webUrl").value.trim();
+  const btn = document.getElementById("buildBtn");
+  const status = document.getElementById("status");
+
+  if (!appName || !websiteUrl) {
+    alert("অ্যাপের নাম এবং সঠিক লিংক দিন!");
+    return;
+  }
+
+  btn.disabled = true;
+  status.innerText = "APK তৈরি হচ্ছে... ১০-২০ সেকেন্ড অপেক্ষা করুন।";
+
+  // এটিই সরাসরি ফ্রি API (কোনো Key লাগবে না)
+  const apiUrl = "https://azurewebsites.net";
+
+  try {
+    const cleanName = appName.toLowerCase().replace(/[^a-z0-9]/g, '') || "myapp";
+    const payload = {
+      url: websiteUrl,
+      name: appName,
+      shortName: appName,
+      packageId: "com.web2apk." + cleanName,
+      host: new URL(websiteUrl).hostname,
+      startUrl: "/",
+      display: "standalone",
+      themeColor: "#ffffff",
+      backgroundColor: "#ffffff",
+      iconUrl: "https://pwabuilder.com",
+      signingMode: "new",
+      features: {
+        locationDelegation: { enabled: true },
+        playBilling: { enabled: false }
+      },
+      enableNotifications: false,
+      isChromeOSOnly: false
+    };
+
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) throw new Error("সার্ভার এরর!");
+
+    const blob = await response.blob();
+    const downloadUrl = window.URL.createObjectURL(blob);
+    
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    a.download = `${appName}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    status.innerText = "✅ ডাউনলোড সম্পন্ন! ZIP ফাইলটি আনজিপ করলেই APK পাবেন।";
+  } catch (err) {
+    status.innerText = "❌ সমস্যা হয়েছে! লিংকের শুরুতে https:// আছে কিনা দেখুন।";
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+
+</body>
+</html>
+  
